@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from src.tools import db_tool, email_tool
-from src.tools.inventory_tool import check_stock, get_product, list_products, lookup, reserve_stock
+from src.tools.inventory_tool import check_stock, list_products, lookup, reserve_stock
 from src.tools.kb_tool import get_article, search_kb
 
 

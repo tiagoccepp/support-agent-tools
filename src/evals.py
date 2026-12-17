@@ -74,7 +74,13 @@ def score_trajectory(actual: list[str], expected: list[str]) -> TrajectoryScore:
     )
 
 
-def evaluate_run(task: GoldenTask, actual_tools: list[str], actual_agents: list[str], resolved: bool, escalated: bool) -> EvalResult:
+def evaluate_run(
+    task: GoldenTask,
+    actual_tools: list[str],
+    actual_agents: list[str],
+    resolved: bool,
+    escalated: bool,
+) -> EvalResult:
     """Score one run. Pass = trajectory F1 >= 0.8 + agents match + outcome match."""
     actual_outcome = "escalated" if escalated else ("resolved" if resolved else "unresolved")
     tools_score = score_trajectory(actual_tools, task.expected_tools)

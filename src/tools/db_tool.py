@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import os
 import sqlite3
-from datetime import datetime, timezone
-from typing import Any, Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -86,15 +88,23 @@ def resolve_db_path() -> str:
     return path
 
 
-def _connect() -> sqlite3.Connection:
+@contextmanager
+def _connect() -> Iterator[sqlite3.Connection]:
     conn = sqlite3.connect(resolve_db_path())
     conn.row_factory = sqlite3.Row
-    conn.executescript(_SCHEMA)
-    return conn
+    try:
+        conn.executescript(_SCHEMA)
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def create_ticket(
@@ -111,8 +121,11 @@ def create_ticket(
             (customer_email, subject[:200], status, agent, summary[:500], _now()),
         )
         ticket_id = cur.lastrowid
+    if ticket_id is None:
+        raise RuntimeError("SQLite insert did not return a ticket rowid")
     ticket = get_ticket(int(ticket_id))
-    assert ticket is not None
+    if ticket is None:
+        raise RuntimeError(f"Inserted ticket {ticket_id} could not be reloaded")
     return ticket
 
 
@@ -148,8 +161,11 @@ def create_customer(name: str, email: str, plan: str = "starter") -> CustomerRec
             (name, email, plan, _now()),
         )
         customer_id = cur.lastrowid
+    if customer_id is None:
+        raise RuntimeError("SQLite insert did not return a customer rowid")
     customer = get_customer_by_email(email)
-    assert customer is not None and customer.id == int(customer_id)
+    if customer is None or customer.id != int(customer_id):
+        raise RuntimeError(f"Inserted customer {customer_id} could not be verified")
     return customer
 
 
@@ -292,24 +308,26 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     },
 ]
 
+def _dump_or_missing(record: BaseModel | None) -> dict[str, Any]:
+    return record.model_dump() if record is not None else {"found": False}
+
+
 FUNCTIONS: dict[str, Callable[..., Any]] = {
     "db_create_ticket": lambda customer_email, subject, agent="support", summary="": create_ticket(
         customer_email, subject, agent=agent, summary=summary
     ).model_dump(),
-    "db_get_ticket": lambda ticket_id: (get_ticket(ticket_id).model_dump() if get_ticket(ticket_id) else {"found": False}),
-    "db_update_ticket_status": lambda ticket_id, status: (
-        update_ticket_status(ticket_id, status).model_dump() if update_ticket_status(ticket_id, status) else {"found": False}
+    "db_get_ticket": lambda ticket_id: _dump_or_missing(get_ticket(ticket_id)),
+    "db_update_ticket_status": lambda ticket_id, status: _dump_or_missing(
+        update_ticket_status(ticket_id, status)
     ),
-    "db_create_customer": lambda name, email, plan="starter": create_customer(name, email, plan).model_dump(),
-    "db_get_customer": lambda email: (
-        get_customer_by_email(email).model_dump() if get_customer_by_email(email) else {"found": False}
-    ),
+    "db_create_customer": lambda name, email, plan="starter": create_customer(
+        name, email, plan
+    ).model_dump(),
+    "db_get_customer": lambda email: _dump_or_missing(get_customer_by_email(email)),
     "db_create_onboarding": lambda customer_email: {
         "steps": [s.model_dump() for s in create_onboarding_checklist(customer_email)]
     },
-    "db_complete_onboarding_step": lambda customer_email, step: (
-        complete_onboarding_step(customer_email, step).model_dump()
-        if complete_onboarding_step(customer_email, step)
-        else {"found": False}
+    "db_complete_onboarding_step": lambda customer_email, step: _dump_or_missing(
+        complete_onboarding_step(customer_email, step)
     ),
 }

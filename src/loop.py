@@ -19,8 +19,8 @@ from pydantic import BaseModel, Field
 from src.agents import AgentName, build_system_prompt, is_valid_handoff, triage_route
 from src.config import settings
 from src.guardrails import (
-    MaxIterationsExceeded,
     InputValidationError,
+    MaxIterationsExceeded,
     check_iterations,
     extract_customer_email,
     redact_pii,
@@ -350,7 +350,13 @@ def _retryable(exc: BaseException) -> bool:
 class OpenAILLMClient:
     """Production client: OpenAI Chat Completions with function calling (httpx)."""
 
-    def __init__(self, api_key: str, model: str, base_url: str = "https://api.openai.com/v1", models: list[str] | None = None) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        base_url: str = "https://api.openai.com/v1",
+        models: list[str] | None = None,
+    ) -> None:
         self._api_key = api_key
         self._model = model
         self._models = models or [model]
@@ -537,7 +543,7 @@ class AgentLoop:
                 messages.append({"role": "assistant", "content": response.content or "",
                                  "tool_calls": [{"call_id": tc.call_id, "name": tc.name,
                                                  "arguments": tc.arguments} for tc in regular]})
-                for tool_call, result in zip(regular, results):
+                for tool_call, result in zip(regular, results, strict=False):
                     content = json.dumps(result, default=str)
                     messages.append({"role": "tool", "tool_call_id": tool_call.call_id,
                                      "name": tool_call.name, "content": content})
@@ -606,7 +612,8 @@ class AgentLoop:
                     escalated=False, agents_path=[], tools_called=[], steps=[],
                     iterations=0,
                 )
-        assert final is not None, "loop ended without a final event"
+        if final is None:
+            raise RuntimeError("loop ended without a final event")
         return final
 
     def run_sync(self, ticket_text: str) -> RunResult:

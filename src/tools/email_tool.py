@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import datetime, timezone
-from typing import Any, Callable
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -38,7 +39,7 @@ def send_email(to: str, subject: str, body: str) -> EmailRecord:
         subject=subject.strip(),
         body=body.strip(),
         status="queued",
-        created_at=datetime.now(timezone.utc).isoformat(),
+        created_at=datetime.now(UTC).isoformat(),
     )
     _OUTBOX.append(record)
     return record

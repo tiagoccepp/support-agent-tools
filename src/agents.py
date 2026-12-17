@@ -47,10 +47,18 @@ ONBOARDING_INSTRUCTIONS = """You are the ONBOARDING agent. Set the new customer 
 Finish with a concise customer-facing answer listing their next steps."""
 
 AGENTS: dict[AgentName, AgentDefinition] = {
-    AgentName.TRIAGE: AgentDefinition(AgentName.TRIAGE, "Routes tickets to a specialist or escalation.", TRIAGE_INSTRUCTIONS),
-    AgentName.SUPPORT: AgentDefinition(AgentName.SUPPORT, "Resolves support tickets with KB, inventory, DB and email tools.", SUPPORT_INSTRUCTIONS),
+    AgentName.TRIAGE: AgentDefinition(
+        AgentName.TRIAGE, "Routes tickets to a specialist or escalation.", TRIAGE_INSTRUCTIONS
+    ),
+    AgentName.SUPPORT: AgentDefinition(
+        AgentName.SUPPORT,
+        "Resolves support tickets with KB, inventory, DB and email tools.",
+        SUPPORT_INSTRUCTIONS,
+    ),
     AgentName.ONBOARDING: AgentDefinition(
-        AgentName.ONBOARDING, "Onboards new customers: customer row, checklist, welcome email.", ONBOARDING_INSTRUCTIONS
+        AgentName.ONBOARDING,
+        "Onboards new customers: customer row, checklist, welcome email.",
+        ONBOARDING_INSTRUCTIONS,
     ),
 }
 

@@ -6,9 +6,10 @@ from __future__ import annotations
 
 import re
 import uuid
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 class Product(BaseModel):
@@ -130,7 +131,10 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "inventory_lookup",
-            "description": "Look up a product by SKU (e.g. ACME-1001) or free-text name query. Returns availability and price.",
+            "description": (
+                "Look up a product by SKU (e.g. ACME-1001) or free-text name query. "
+                "Returns availability and price."
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {"sku_or_query": {"type": "string", "description": "Exact SKU or product-name query"}},

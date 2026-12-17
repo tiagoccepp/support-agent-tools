@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass, field
-from typing import Any, Callable
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
 
 from src.tools import db_tool, email_tool, inventory_tool, kb_tool
 

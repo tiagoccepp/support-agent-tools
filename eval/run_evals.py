@@ -32,7 +32,6 @@ async def run_one(task, loop) -> dict:
 
 
 async def main_async(tasks_path: str, threshold: float) -> int:
-    import tempfile
 
     from src.evals import GoldenTask, summarize
     from src.loop import AgentLoop, RuleBasedLLMClient
